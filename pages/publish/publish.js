@@ -30,6 +30,7 @@ Page({
     majorIndex: 0,
     gradeIndex: 0,
     submitting: false, // Flag to prevent double submission
+    scannedCover: '',  // 扫码查到的封面，仅作确认展示，不进图集
   },
 
   // 认证门槛：返回 true 表示可继续发布，false 表示已引导去认证页（本页应中止）
@@ -270,6 +271,53 @@ Page({
   },
 
   // --- Image Handling ---
+  // 扫码录入：扫书背 ISBN 条码，自动填书名/作者/出版社/定价
+  scanBookIsbn: function() {
+    wx.scanCode({
+      scanType: ['barCode'],
+      success: async (scanRes) => {
+        const isbn = String(scanRes.result || '').replace(/[^0-9Xx]/g, '');
+        if (isbn.length !== 10 && isbn.length !== 13) {
+          return wx.showToast({ title: '没识别到 ISBN', icon: 'none' });
+        }
+        // 先填 ISBN，即使查不到书也不白扫
+        this.setData({ 'formData.isbn': isbn });
+        wx.showLoading({ title: '查询书籍...', mask: true });
+        try {
+          const res = await wx.cloud.callFunction({
+            name: 'lookupBookByIsbn',
+            data: { isbn }
+          });
+          wx.hideLoading();
+          const payload = (res && res.result) || {};
+          if (!payload.success || !payload.data) {
+            return wx.showToast({ title: payload.message || '未收录该书，请手动填写', icon: 'none' });
+          }
+          const book = payload.data;
+          this.setData({
+            'formData.isbn': book.isbn || isbn,
+            'formData.title': book.title || this.data.formData.title,
+            'formData.author': book.author || this.data.formData.author,
+            'formData.publisher': book.publisher || this.data.formData.publisher,
+            'formData.originalPrice': book.price ? String(book.price) : this.data.formData.originalPrice,
+            scannedCover: book.coverUrl || ''
+          });
+          wx.showToast({ title: '已填入书籍信息', icon: 'success' });
+        } catch (e) {
+          wx.hideLoading();
+          console.error('[PublishPage] 扫码查询失败:', e);
+          wx.showToast({ title: '查询失败，请手动填写', icon: 'none' });
+        }
+      },
+      fail: (err) => {
+        // 用户主动取消不提示
+        if (err && String(err.errMsg || '').indexOf('cancel') === -1) {
+          wx.showToast({ title: '扫码失败', icon: 'none' });
+        }
+      }
+    });
+  },
+
   chooseImage: function() {
     // Calculate how many more images can be selected
     const currentTotalImages = this.data.imageUrls.length; // Only count displayed images for limit

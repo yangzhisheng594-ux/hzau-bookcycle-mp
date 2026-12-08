@@ -30,6 +30,8 @@ const CLOUD_TO_API = {
   getBooksForHomepage:   ['GET',  '/api/books/homepage'],
   getBooks:              ['GET',  '/api/books'],
   getBookDetail:         ['GET',  '/api/books/:id', 'bookId'],
+  // 扫码录入：按 ISBN 查书籍信息（本地教材索引 → 缓存 → ShowAPI）
+  lookupBookByIsbn:      ['GET',  '/api/books/lookup'],
   addToCart:             ['POST', '/api/cart'],
   getCartItems:          ['GET',  '/api/cart'],
   deleteCartItems:       ['POST', '/api/cart/delete'],
@@ -127,7 +129,7 @@ function relayCall(plan, token, name) {
 
 // 后端存的图片/私有文件都是相对路径（H5 同源能直接用），
 // 小程序 <image> 需要完整 URL，这里把响应体里这两类路径统一补成绝对地址。
-const FILE_PREFIXES = ['/uploads/', '/api/files/'];
+const FILE_PREFIXES = ['/uploads/', '/api/files/', '/assets/'];
 function absolutize(value) {
   if (typeof value === 'string') {
     return FILE_PREFIXES.some(p => value.startsWith(p)) ? API_BASE + value : value;

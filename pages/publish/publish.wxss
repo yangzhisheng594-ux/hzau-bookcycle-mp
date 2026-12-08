@@ -7,3 +7,11 @@ page { background: #f6f5f2; }.container { padding: 0 24rpx 180rpx; box-sizing: b
 .category-picker { display: flex; align-items: center; justify-content: flex-end; }
 .picker-value { max-width: 100%; overflow: hidden; color: #3e6e59; font-size: 24rpx; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 .picker-value.picker-placeholder { color: #aab5ad; }
+
+/* 扫码录入条 */
+.scan-bar { display: flex; align-items: center; margin-top: 16rpx; padding: 18rpx 20rpx; border: 1rpx solid #dfeae2; border-radius: 16rpx; background: #f5faf6; }
+.scan-cover { flex: none; width: 84rpx; height: 112rpx; margin-right: 16rpx; border-radius: 8rpx; background: #e8efe9; }
+.scan-text { flex: 1; min-width: 0; }
+.scan-title { color: #2f6b57; font-size: 26rpx; font-weight: 700; }
+.scan-desc { margin-top: 6rpx; color: #7d9487; font-size: 20rpx; line-height: 1.5; }
+.scan-btn { flex: none; margin-left: 16rpx; padding: 12rpx 22rpx; border-radius: 999rpx; background: #2f6b57; color: #fff; font-size: 23rpx; font-weight: 600; }
