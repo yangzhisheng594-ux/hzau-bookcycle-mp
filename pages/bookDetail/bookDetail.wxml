@@ -1,6 +1,15 @@
 <!--pages/bookDetail/bookDetail.wxml-->
 <view class="container">
   <view class="detail-nav"><view class="nav-back" bindtap="goBack">‹</view><text class="nav-title">图书详情</text></view>
+
+  <!-- 书籍不存在 / 已下架：整页错误态，避免一直停在「加载中」 -->
+  <view class="load-error-mask" wx:if="{{loadFailed}}">
+    <view class="load-error-card">
+      <view class="load-error-title">这本书不存在或已下架</view>
+      <view class="load-error-desc">可能已被卖家下架，去看看别的书吧</view>
+      <view class="load-error-btn" bindtap="goBack">返回</view>
+    </view>
+  </view>
   <!-- 顶部图片和基本信息区域 -->
   <view class="book-main-info-section">
     <!-- 图片区域 -->

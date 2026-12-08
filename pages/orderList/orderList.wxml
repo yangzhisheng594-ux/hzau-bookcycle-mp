@@ -1,6 +1,7 @@
 <view class="page-container">
   <view class="page-nav"><view class="nav-back" bindtap="goBack">‹</view><text class="nav-title">我的订单</text></view>
-  <view class="order-list" wx:if="{{orders.length > 0}}">
+  <view class="empty-orders" wx:if="{{needLogin}}"><view class="empty-icon">锁</view><text class="empty-text">登录状态已失效</text><button class="empty-btn" bindtap="retryLogin">重新登录</button></view>
+  <view class="order-list" wx:elif="{{orders.length > 0}}">
     <view class="order-card" wx:for="{{orders}}" wx:key="orderId">
       <view class="order-header"><text class="order-id">订单 {{item.orderNumber}}</text><text class="order-status {{item.statusClass}}">{{item.statusText}}</text></view>
       <view class="product-item" wx:for="{{item.products}}" wx:for-item="product" wx:key="productId">

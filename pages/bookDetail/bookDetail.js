@@ -12,6 +12,7 @@ Page({
     imageHeights: {},
     maxImageHeight: 0,
     loadedImageCount: 0,
+    loadFailed: false,
   },
 
   onLoad: function (options) {
@@ -60,7 +61,7 @@ Page({
         // if (bookData.imageUrls.length === 0 && bookData.coverUrl) {
         //     bookData.imageUrls.push(bookData.coverUrl);
         // }
-        this.setData({ book: bookData });
+        this.setData({ book: bookData, loadFailed: false });
         if (bookData.title) wx.setNavigationBarTitle({ title: bookData.title });
 
         // 如果没有图片，给容器一个默认高度，避免塌陷
@@ -69,11 +70,13 @@ Page({
         }
 
       } else {
+        this.setData({ loadFailed: true });
         wx.showToast({ title: (res.result && res.result.message) || '加载失败', icon: 'none' });
       }
     } catch (err) {
       wx.hideLoading();
       console.error("Error calling getBookDetail:", err);
+      this.setData({ loadFailed: true });
       wx.showToast({ title: '网络请求失败', icon: 'none' });
     }
   },

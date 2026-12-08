@@ -5,7 +5,8 @@ Page({
     pageSize: 20,
     hasMore: false,
     isLoading: false,
-    loadFailed: false
+    loadFailed: false,
+    needLogin: false
   },
 
   onLoad() {
@@ -29,7 +30,9 @@ Page({
       });
     } catch (error) {
       console.error('[SoldOrders] loadOrders failed:', error);
-      this.setData({ loadFailed: true });
+      const msg = String((error && error.message) || '');
+      const needLogin = /登录|UNAUTHORIZED|401/.test(msg);
+      this.setData({ loadFailed: !needLogin, needLogin });
       wx.showToast({ title: error.message || '加载售出订单失败', icon: 'none' });
     } finally {
       this.setData({ isLoading: false });

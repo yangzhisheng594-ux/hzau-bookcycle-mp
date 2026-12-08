@@ -39,3 +39,10 @@ page { background: #f6f5f2; color: #2f6b57; }
 
 /* ISBN 长按复制提示 */
 .copy-hint { margin-left: 10rpx; color: #a9b6ac; font-size: 18rpx; }
+
+/* 书籍不存在 / 已下架 */
+.load-error-mask { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 48rpx; background: #f6f5f2; }
+.load-error-card { width: 100%; padding: 48rpx 32rpx; border-radius: 20rpx; background: #fff; text-align: center; box-shadow: 0 8rpx 24rpx rgba(22,106,63,.06); }
+.load-error-title { color: #1f3b2e; font-size: 30rpx; font-weight: 750; }
+.load-error-desc { margin-top: 12rpx; color: #7d8f83; font-size: 23rpx; }
+.load-error-btn { width: 240rpx; height: 76rpx; margin: 28rpx auto 0; border-radius: 38rpx; background: #166a3f; color: #fff; font-size: 26rpx; line-height: 76rpx; text-align: center; }
