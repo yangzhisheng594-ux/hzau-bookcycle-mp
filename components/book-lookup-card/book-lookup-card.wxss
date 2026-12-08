@@ -1,0 +1,121 @@
+.lookup-card {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 16rpx;
+  padding: 20rpx;
+  border: 1rpx solid #e3ede5;
+  border-radius: 16rpx;
+  background: #f7fbf8;
+}
+
+/* 封面 */
+.cover {
+  flex: none;
+  width: 96rpx;
+  height: 132rpx;
+  margin-right: 18rpx;
+  border-radius: 8rpx;
+  background: #e8efe9;
+}
+.cover.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a9b8ad;
+  font-size: 18rpx;
+}
+
+/* 文案 */
+.body { flex: 1; min-width: 0; }
+.title {
+  color: #23453a;
+  font-size: 27rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.meta {
+  margin-top: 8rpx;
+  color: #6f8579;
+  font-size: 21rpx;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selling {
+  display: inline-block;
+  margin-top: 10rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  background: #fdf1e8;
+  color: #c96a34;
+  font-size: 19rpx;
+}
+.source {
+  margin-top: 8rpx;
+  color: #a3b0a7;
+  font-size: 18rpx;
+}
+
+/* 操作 */
+.actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  margin-left: 14rpx;
+}
+.btn {
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 21rpx;
+  text-align: center;
+}
+.btn + .btn { margin-top: 10rpx; }
+.btn.primary { background: #2f6b57; color: #fff; font-weight: 600; }
+.btn.ghost { border: 1rpx solid #cfdcd3; color: #4c7362; }
+
+/* 空 / 错 */
+.state-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44rpx;
+  height: 44rpx;
+  margin-right: 14rpx;
+  border-radius: 50%;
+  background: #eef3ef;
+  color: #8fa397;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+.state-text {
+  color: #6f8579;
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+
+/* 骨架 */
+.sk-cover {
+  flex: none;
+  width: 96rpx;
+  height: 132rpx;
+  margin-right: 18rpx;
+  border-radius: 8rpx;
+  background: #e9efea;
+}
+.sk-body { flex: 1; padding-top: 6rpx; }
+.sk-line {
+  height: 20rpx;
+  margin-bottom: 14rpx;
+  border-radius: 6rpx;
+  background: #e9efea;
+}
+.sk-line.w70 { width: 70%; }
+.sk-line.w45 { width: 45%; }
+.sk-line.w55 { width: 55%; }

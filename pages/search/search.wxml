@@ -1,6 +1,15 @@
 <view class="page-wrap">
   <view class="page-nav"><view class="nav-back" bindtap="goBack">‹</view><text class="nav-title">{{pageTitle}}</text></view>
-  <view class="search-bar"><input value="{{keyword}}" placeholder="输入书名、作者或课程编号" confirm-type="search" bindinput="onKeywordInput" bindconfirm="search" /><view class="search-action" bindtap="search">搜索</view></view>
+  <view class="search-bar"><input value="{{keyword}}" placeholder="书名、作者、课程编号或 ISBN" confirm-type="search" bindinput="onKeywordInput" bindconfirm="search" /><view class="search-action" bindtap="search">搜索</view></view>
+  <book-lookup-card
+    wx:if="{{lookupState !== 'idle'}}"
+    state="{{lookupState}}"
+    book="{{lookupBook}}"
+    message="{{lookupMessage}}"
+    showApply="{{false}}"
+    bind:retry="retryIsbnLookup"
+  />
+  <view class="section-hint" wx:if="{{lookupState === 'success'}}">同款在售</view>
   <view class="result-count" wx:if="{{hasSearched && !isLoading}}">为你找到 {{total}} 本相关书籍</view>
   <view class="book-list" wx:if="{{books.length}}">
     <view class="book-card" wx:for="{{books}}" wx:key="id" data-id="{{item.id}}" bindtap="openDetail">

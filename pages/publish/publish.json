@@ -1,4 +1,6 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "book-lookup-card": "/components/book-lookup-card/book-lookup-card"
+  },
   "navigationStyle": "custom"
 }

@@ -12,6 +12,7 @@ Page({
       author: '',
       isbn: '',
       publisher: '',
+      edition: '',
       condition: '',
       price: '',
       originalPrice: '',
@@ -21,6 +22,7 @@ Page({
       description: '',
       categoryId: null,
     },
+    conditionOptions: ['全新', '九成新', '八五成新', '八成新', '七成新', '六成新及以下'],
     categories: [],
     selectedCategoryIndex: null,
     selectedCategoryName: '',
@@ -31,6 +33,10 @@ Page({
     gradeIndex: 0,
     submitting: false, // Flag to prevent double submission
     scannedCover: '',  // 扫码查到的封面，仅作确认展示，不进图集
+    lookupState: 'idle',   // idle | loading | success | empty | error
+    lookupBook: null,
+    lookupMessage: '',
+    lastLookupIsbn: '',    // 重试时复用
   },
 
   // 认证门槛：返回 true 表示可继续发布，false 表示已引导去认证页（本页应中止）
@@ -163,6 +169,7 @@ Page({
         author: '',
         isbn: '',
         publisher: '',
+        edition: '',
         condition: '',
         price: '',
         originalPrice: '',
@@ -174,7 +181,12 @@ Page({
       },
       selectedCategoryIndex: null,
       selectedCategoryName: '',
-      submitting: false
+      submitting: false,
+      lookupState: 'idle',
+      lookupBook: null,
+      lookupMessage: '',
+      lastLookupIsbn: '',
+      scannedCover: ''
     });
   },
 
@@ -206,6 +218,7 @@ Page({
             author: book.author || '',
             isbn: book.isbn || '',
             publisher: book.publisher || '',
+            edition: book.edition || '',
             condition: book.condition || '',
             // Ensure prices are strings for the input fields if needed, or handle conversion
             price: book.price !== null && book.price !== undefined ? String(book.price) : '',
@@ -271,51 +284,102 @@ Page({
   },
 
   // --- Image Handling ---
-  // 扫码录入：扫书背 ISBN 条码，自动填书名/作者/出版社/定价
+  // 扫码录入：扫书背 ISBN 条码
   scanBookIsbn: function() {
     wx.scanCode({
       scanType: ['barCode'],
-      success: async (scanRes) => {
+      success: (scanRes) => {
         const isbn = String(scanRes.result || '').replace(/[^0-9Xx]/g, '');
-        if (isbn.length !== 10 && isbn.length !== 13) {
-          return wx.showToast({ title: '没识别到 ISBN', icon: 'none' });
+        if (!this.isValidIsbn(isbn)) {
+          return wx.showToast({ title: '没识别到有效 ISBN', icon: 'none' });
         }
-        // 先填 ISBN，即使查不到书也不白扫
         this.setData({ 'formData.isbn': isbn });
-        wx.showLoading({ title: '查询书籍...', mask: true });
-        try {
-          const res = await wx.cloud.callFunction({
-            name: 'lookupBookByIsbn',
-            data: { isbn }
-          });
-          wx.hideLoading();
-          const payload = (res && res.result) || {};
-          if (!payload.success || !payload.data) {
-            return wx.showToast({ title: payload.message || '未收录该书，请手动填写', icon: 'none' });
-          }
-          const book = payload.data;
-          this.setData({
-            'formData.isbn': book.isbn || isbn,
-            'formData.title': book.title || this.data.formData.title,
-            'formData.author': book.author || this.data.formData.author,
-            'formData.publisher': book.publisher || this.data.formData.publisher,
-            'formData.originalPrice': book.price ? String(book.price) : this.data.formData.originalPrice,
-            scannedCover: book.coverUrl || ''
-          });
-          wx.showToast({ title: '已填入书籍信息', icon: 'success' });
-        } catch (e) {
-          wx.hideLoading();
-          console.error('[PublishPage] 扫码查询失败:', e);
-          wx.showToast({ title: '查询失败，请手动填写', icon: 'none' });
-        }
+        this.doLookup(isbn);
       },
       fail: (err) => {
-        // 用户主动取消不提示
         if (err && String(err.errMsg || '').indexOf('cancel') === -1) {
           wx.showToast({ title: '扫码失败', icon: 'none' });
         }
       }
     });
+  },
+
+  // 手输 ISBN 查询
+  queryByInputIsbn: function() {
+    const isbn = String(this.data.formData.isbn || '').replace(/[^0-9Xx]/g, '');
+    if (!this.isValidIsbn(isbn)) {
+      return wx.showToast({ title: '请输入 10 位或 13 位 ISBN', icon: 'none' });
+    }
+    this.doLookup(isbn);
+  },
+
+  isValidIsbn: function(isbn) {
+    if (isbn.length === 10) return /^\d{9}[\dX]$/.test(isbn);
+    if (isbn.length !== 13 || !/^97[89]\d{10}$/.test(isbn)) return false;
+    let sum = 0;
+    for (let i = 0; i < 12; i++) sum += Number(isbn[i]) * (i % 2 ? 3 : 1);
+    return (10 - (sum % 10)) % 10 === Number(isbn[12]);
+  },
+
+  // 统一查询入口：加载 / 命中 / 未收录 / 失败
+  doLookup: async function(isbn) {
+    if (this.data.lookupState === 'loading') return;
+    this.setData({
+      lookupState: 'loading',
+      lookupBook: null,
+      lookupMessage: '',
+      lastLookupIsbn: isbn
+    });
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'lookupBookByIsbn',
+        data: { isbn }
+      });
+      const payload = (res && res.result) || {};
+      if (payload.success && payload.data) {
+        this.setData({ lookupState: 'success', lookupBook: payload.data });
+        return;
+      }
+      // 未收录不是故障，保留 ISBN 让用户手填
+      this.setData({
+        lookupState: 'empty',
+        lookupMessage: payload.message || '未收录这本书，可直接手填'
+      });
+    } catch (e) {
+      console.error('[PublishPage] ISBN 查询失败:', e);
+      this.setData({ lookupState: 'error', lookupMessage: '查询失败，请检查网络后重试' });
+    }
+  },
+
+  retryLookup: function() {
+    if (this.data.lastLookupIsbn) this.doLookup(this.data.lastLookupIsbn);
+  },
+
+  // 把书目写入表单，保留用户已填的售价/成色
+  applyLookup: function() {
+    const book = this.data.lookupBook;
+    if (!book) return;
+    this.setData({
+      'formData.isbn': book.isbn || this.data.formData.isbn,
+      'formData.title': book.title || this.data.formData.title,
+      'formData.author': book.author || this.data.formData.author,
+      'formData.publisher': book.publisher || this.data.formData.publisher,
+      'formData.edition': book.edition || this.data.formData.edition,
+      'formData.originalPrice': book.price ? String(book.price) : this.data.formData.originalPrice,
+      scannedCover: book.coverUrl || '',
+      lookupState: 'idle'
+    });
+    wx.showToast({ title: '已填入书籍信息', icon: 'success' });
+  },
+
+  lookSameIsbn: function() {
+    const isbn = this.data.formData.isbn;
+    if (!isbn) return;
+    wx.navigateTo({ url: `/pages/search/search?isbn=${encodeURIComponent(isbn)}` });
+  },
+
+  onConditionSelect: function(e) {
+    this.setData({ 'formData.condition': e.currentTarget.dataset.value });
   },
 
   chooseImage: function() {
@@ -400,6 +464,7 @@ Page({
     cleanedFormData.author = (rawFormData.author || '').trim();
     cleanedFormData.isbn = (rawFormData.isbn || '').trim();
     cleanedFormData.publisher = (rawFormData.publisher || '').trim();
+    cleanedFormData.edition = (rawFormData.edition || '').trim();
     cleanedFormData.condition = (rawFormData.condition || '').trim();
     cleanedFormData.courseCode = (rawFormData.courseCode || '').trim();
     // 华农本土化核心字段：专业 + 年级（供首页荐书与搜索使用）
@@ -421,6 +486,7 @@ Page({
 
     // --- Form Validation (using cleaned data) ---
     if (!cleanedFormData.title) { wx.showToast({ title: '请输入书名', icon: 'none' }); return; }
+    if (!cleanedFormData.condition) { wx.showToast({ title: '请选择书籍成色', icon: 'none' }); return; }
     if (!cleanedFormData.description) { wx.showToast({ title: '请输入书籍描述', icon: 'none' }); return; } // Example: Add description validation
     if (!cleanedFormData.price || isNaN(parseFloat(cleanedFormData.price)) || parseFloat(cleanedFormData.price) <= 0) {
       wx.showToast({ title: '请输入有效的售卖价格', icon: 'none' }); return;

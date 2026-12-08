@@ -20,3 +20,7 @@ page { background: #f6f5f2; }
 .status, .footer { padding: 72rpx 0; color: #9daaa1; font-size: 26rpx; text-align: center; }
 .retry, .footer { color: #df633e; }
 .footer { padding: 26rpx 0; }
+
+/* ISBN 查询卡 */
+book-lookup-card { display: block; }
+.section-hint { padding: 22rpx 4rpx 12rpx; color: #2f6b57; font-size: 24rpx; font-weight: 650; }

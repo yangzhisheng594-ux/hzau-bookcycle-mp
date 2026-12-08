@@ -10,20 +10,42 @@ Page({
     isLoading: false,
     loadFailed: false,
     collection: '',
-    pageTitle: '搜索书籍'
+    pageTitle: '搜索书籍',
+    // ISBN 直查
+    isbn: '',
+    lookupState: 'idle', // idle | loading | success | empty | error
+    lookupBook: null,
+    lookupMessage: ''
   },
 
   onLoad(options) {
     const keyword = decodeURIComponent(options.keyword || '').trim();
+    const isbn = String(options.isbn || '').replace(/[^0-9Xx]/g, '');
     const collection = ['hot', 'recent'].includes(options.collection) ? options.collection : '';
-    const pageTitle = collection === 'hot' ? '热门教材' : collection === 'recent' ? '新书上架' : '搜索书籍';
-    this.setData({ keyword, collection, pageTitle });
-    if (keyword || collection) this.loadBooks(true);
+    const pageTitle = isbn
+      ? 'ISBN 查询'
+      : collection === 'hot' ? '热门教材'
+        : collection === 'recent' ? '新书上架' : '搜索书籍';
+    this.setData({ keyword, isbn, collection, pageTitle });
+    if (isbn) {
+      this.lookupIsbn(isbn);
+      this.loadBooks(true);
+    } else if (keyword || collection) {
+      this.loadBooks(true);
+    }
   },
 
   onKeywordInput(event) {
     const keyword = event.detail.value;
-    this.setData({ keyword, collection: keyword ? '' : this.data.collection, pageTitle: keyword ? '搜索书籍' : this.data.pageTitle });
+    this.setData({
+      keyword,
+      // 改动关键词即退出 ISBN 模式
+      isbn: '',
+      lookupState: 'idle',
+      lookupBook: null,
+      collection: keyword ? '' : this.data.collection,
+      pageTitle: keyword ? '搜索书籍' : this.data.pageTitle
+    });
   },
 
   search() {
@@ -32,7 +54,39 @@ Page({
       wx.showToast({ title: '请输入搜索关键词', icon: 'none' });
       return;
     }
+    // 10 位或 13 位数字 → 按 ISBN 精确查
+    if (/^\d{9}[\dX]$|^97[89]\d{10}$/i.test(keyword)) {
+      this.setData({ isbn: keyword, collection: '', pageTitle: 'ISBN 查询' });
+      this.lookupIsbn(keyword);
+      this.loadBooks(true);
+      return;
+    }
+    this.setData({ isbn: '', lookupState: 'idle', lookupBook: null });
     this.loadBooks(true);
+  },
+
+  // ISBN → 书目信息
+  async lookupIsbn(isbn) {
+    this.setData({ lookupState: 'loading', lookupBook: null, lookupMessage: '' });
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'lookupBookByIsbn',
+        data: { isbn }
+      });
+      const payload = (res && res.result) || {};
+      if (payload.success && payload.data) {
+        this.setData({ lookupState: 'success', lookupBook: payload.data });
+      } else {
+        this.setData({ lookupState: 'empty', lookupMessage: payload.message || '未收录这本书' });
+      }
+    } catch (e) {
+      console.error('[SearchPage] ISBN 查询失败:', e);
+      this.setData({ lookupState: 'error', lookupMessage: '查询失败，请检查网络后重试' });
+    }
+  },
+
+  retryIsbnLookup() {
+    if (this.data.isbn) this.lookupIsbn(this.data.isbn);
   },
 
   async loadBooks(reset = false) {
@@ -41,11 +95,13 @@ Page({
     this.setData({ isLoading: true, loadFailed: false });
     try {
       const keyword = this.data.keyword.trim();
-      const type = keyword ? 'search' : this.data.collection === 'hot' ? 'bestseller' : 'recent';
-      const res = await wx.cloud.callFunction({
-        name: 'getBooks',
-        data: { type, searchKeyword: keyword, page, pageSize: this.data.pageSize }
-      });
+      const isbn = this.data.isbn;
+      const type = keyword || isbn ? 'search' : this.data.collection === 'hot' ? 'bestseller' : 'recent';
+      // ISBN 模式按 isbn 精确筛同款在售
+      const params = isbn
+        ? { type, isbn, page, pageSize: this.data.pageSize }
+        : { type, searchKeyword: keyword, page, pageSize: this.data.pageSize };
+      const res = await wx.cloud.callFunction({ name: 'getBooks', data: params });
       if (!res.result || !res.result.success) throw new Error((res.result && res.result.message) || '搜索失败');
       const result = res.result;
       this.setData({

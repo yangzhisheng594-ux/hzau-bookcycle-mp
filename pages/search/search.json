@@ -1,4 +1,7 @@
 {
   "navigationStyle": "custom",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "book-lookup-card": "/components/book-lookup-card/book-lookup-card"
+  }
 }

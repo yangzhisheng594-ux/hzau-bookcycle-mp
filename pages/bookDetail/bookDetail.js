@@ -122,6 +122,15 @@ Page({
 
   swiperChange: function(e) { this.setData({ currentSwiper: e.detail.current }); },
 
+  copyIsbn: function() {
+    const isbn = this.data.book && this.data.book.isbn;
+    if (!isbn) return;
+    wx.setClipboardData({
+      data: String(isbn),
+      success: () => wx.showToast({ title: 'ISBN 已复制', icon: 'success' })
+    });
+  },
+
   goBack: function() { wx.navigateBack(); },
 
   // 修改后的 addToCart 方法

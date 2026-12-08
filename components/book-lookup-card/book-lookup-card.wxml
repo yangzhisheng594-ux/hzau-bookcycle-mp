@@ -1,0 +1,41 @@
+<view class="lookup-card" wx:if="{{state !== 'idle'}}">
+
+  <!-- 加载：骨架，避免布局跳动 -->
+  <block wx:if="{{state === 'loading'}}">
+    <view class="sk-cover"></view>
+    <view class="sk-body">
+      <view class="sk-line w70"></view>
+      <view class="sk-line w45"></view>
+      <view class="sk-line w55"></view>
+    </view>
+  </block>
+
+  <!-- 命中 -->
+  <block wx:elif="{{state === 'success'}}">
+    <image class="cover" wx:if="{{book.coverUrl}}" src="{{book.coverUrl}}" mode="aspectFill" lazy-load></image>
+    <view class="cover placeholder" wx:else>无封面</view>
+    <view class="body">
+      <view class="title">{{book.title || '未知书名'}}</view>
+      <view class="meta">{{book.author || '作者未知'}} · {{book.publisher || '出版社未知'}}</view>
+      <view class="meta">{{book.edition || '版次未知'}}<text wx:if="{{book.price}}"> · 定价 ¥{{book.price}}</text></view>
+      <view class="selling" wx:if="{{book.sellingCount > 0}}">已有 {{book.sellingCount}} 本在售</view>
+      <view class="source">来源：{{sourceText}}</view>
+    </view>
+    <view class="actions">
+      <view class="btn primary" wx:if="{{showApply}}" bindtap="onApply">填入</view>
+      <view class="btn ghost" wx:if="{{book.sellingCount > 0}}" bindtap="onLook">看看</view>
+    </view>
+  </block>
+
+  <!-- 未收录 / 失败 -->
+  <block wx:else>
+    <view class="state-icon">{{state === 'empty' ? '·' : '!'}}</view>
+    <view class="body">
+      <view class="state-text">{{message || (state === 'empty' ? '未收录这本书，可直接手填' : '查询失败，请重试')}}</view>
+    </view>
+    <view class="actions">
+      <view class="btn ghost" wx:if="{{state === 'error'}}" bindtap="onRetry">重试</view>
+    </view>
+  </block>
+
+</view>

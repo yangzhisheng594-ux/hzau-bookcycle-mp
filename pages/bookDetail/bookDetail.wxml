@@ -60,13 +60,18 @@
         <text class="extra-info-label">出版社:</text>
         <text class="extra-info-value">{{book.publisher}}</text>
       </view>
+      <view class="extra-info-item" wx:if="{{book.edition}}">
+        <text class="extra-info-label">版次:</text>
+        <text class="extra-info-value">{{book.edition}}</text>
+      </view>
       <view class="extra-info-item" wx:if="{{book.publishDate}}">
         <text class="extra-info-label">出版日期:</text>
         <text class="extra-info-value">{{book.publishDate}}</text>
       </view>
-      <view class="extra-info-item" wx:if="{{book.isbn}}">
+      <view class="extra-info-item" wx:if="{{book.isbn}}" bindlongpress="copyIsbn">
         <text class="extra-info-label">ISBN:</text>
         <text class="extra-info-value">{{book.isbn}}</text>
+        <text class="copy-hint">长按复制</text>
       </view>
       <view class="extra-info-item" wx:if="{{book.views > 0}}">
         <text class="extra-info-label">浏览量:</text>

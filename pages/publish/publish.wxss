@@ -15,3 +15,16 @@ page { background: #f6f5f2; }.container { padding: 0 24rpx 180rpx; box-sizing: b
 .scan-title { color: #2f6b57; font-size: 26rpx; font-weight: 700; }
 .scan-desc { margin-top: 6rpx; color: #7d9487; font-size: 20rpx; line-height: 1.5; }
 .scan-btn { flex: none; margin-left: 16rpx; padding: 12rpx 22rpx; border-radius: 999rpx; background: #2f6b57; color: #fff; font-size: 23rpx; font-weight: 600; }
+
+/* 成色选择 */
+.condition-row { align-items: flex-start; padding: 18rpx 0; }
+.condition-row .label { padding-top: 8rpx; }
+.condition-chips { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.condition-chip { margin: 0 0 10rpx 10rpx; padding: 10rpx 18rpx; border: 1rpx solid #e2e8e4; border-radius: 999rpx; background: #fafbfa; color: #6b8074; font-size: 21rpx; }
+.condition-chip.active { border-color: #2f6b57; background: #edf5ee; color: #2f6b57; font-weight: 600; }
+.required { margin-left: 4rpx; color: #d9534f; font-size: 22rpx; }
+
+/* ISBN 行 + 查询按钮 */
+.isbn-row .input-field { min-width: 0; }
+.isbn-query { flex: none; margin-left: 12rpx; padding: 10rpx 22rpx; border-radius: 999rpx; background: #2f6b57; color: #fff; font-size: 21rpx; font-weight: 600; }
+.isbn-query.disabled { background: #b9c9c0; }
