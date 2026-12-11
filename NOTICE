@@ -1,0 +1,11 @@
+华农书循环 微信小程序（hzau-bookcycle-mp）
+
+本项目派生自 bnbu-second-hand-book-platform
+  https://github.com/taoyun0303-star/bnbu-second-hand-book-platform
+作者：Yun Tao
+
+截至本文件编写时，上游仓库未声明任何开源许可证（GitHub API 返回 license: null），
+因此本项目不宣称其采用 MIT、Apache 或其他许可。原作者保留其原创部分的全部权利。
+
+本项目在其基础上改动了数据层、鉴权、交易闭环与转发通道，改动部分按本项目自身授权执行。
+若上游作者后续补充许可证，将据此更新本说明。

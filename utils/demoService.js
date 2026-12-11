@@ -59,6 +59,7 @@ let installed = false;
 let originalCallFunction = null;
 
 // GET 请求把 data 拍平成 query string；带 :id 的路径用 idKey 从 data 里取值填充。
+// 对象/数组值先 JSON.stringify，避免 encodeURIComponent 得到 [object Object]。
 function buildRequest(name, data) {
   const entry = CLOUD_TO_API[name];
   if (!entry) return null;
@@ -73,7 +74,11 @@ function buildRequest(name, data) {
   if (method === 'GET') {
     const pairs = Object.keys(payload)
       .filter(key => payload[key] !== undefined && payload[key] !== null && payload[key] !== '')
-      .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(payload[key])}`);
+      .map(key => {
+        const v = payload[key];
+        const s = (v && typeof v === 'object') ? JSON.stringify(v) : v;
+        return `${encodeURIComponent(key)}=${encodeURIComponent(s)}`;
+      });
     if (pairs.length) query = `?${pairs.join('&')}`;
   }
   return { method, path: path + query, body: method === 'GET' ? undefined : payload };
@@ -127,20 +132,25 @@ function relayCall(plan, token, name) {
     });
 }
 
-// 后端存的图片/私有文件都是相对路径（H5 同源能直接用），
-// 小程序 <image> 需要完整 URL，这里把响应体里这两类路径统一补成绝对地址。
+// 后端存的图片是相对路径（H5 同源能直接用），小程序 <image> 需要完整 URL。
+// 只处理已知的 URL 字段，不全树遍历——否则正文里恰好以 /assets/ 开头的字符串会被误改。
 const FILE_PREFIXES = ['/uploads/', '/api/files/', '/assets/'];
+const URL_FIELDS = ['coverUrl', 'avatarUrl', 'imageUrl', 'fileUrl', 'cover', 'avatar'];
 function absolutize(value) {
-  if (typeof value === 'string') {
-    return FILE_PREFIXES.some(p => value.startsWith(p)) ? API_BASE + value : value;
-  }
   if (Array.isArray(value)) return value.map(absolutize);
-  if (value && typeof value === 'object') {
-    const out = {};
-    for (const k of Object.keys(value)) out[k] = absolutize(value[k]);
-    return out;
+  if (!value || typeof value !== 'object') return value;
+  const out = { ...value };
+  for (const key of URL_FIELDS) {
+    const v = out[key];
+    if (typeof v === 'string' && FILE_PREFIXES.some(p => v.startsWith(p))) {
+      out[key] = API_BASE + v;
+    }
   }
-  return value;
+  // 递归处理常见容器字段，不碰内容正文
+  for (const key of ['data', 'list', 'items', 'books', 'requests', 'orders', 'results']) {
+    if (out[key] && typeof out[key] === 'object') out[key] = absolutize(out[key]);
+  }
+  return out;
 }
 
 function install() {
@@ -273,4 +283,17 @@ function install() {
   console.log('[BookCycle] 转发层已接管，模式：', relayMode ? `云函数中转（env=${CLOUD_ENV_ID}）` : '直连后端', '→', API_BASE);
 }
 
-module.exports = { isEnabled: () => false, CLOUD_ENV_ID, install };
+// 卸载：恢复原始 callFunction，供热重载/冲突排查用（重复调用安全）
+function uninstall() {
+  if (!installed) return;
+  if (wx.cloud && originalCallFunction) wx.cloud.callFunction = originalCallFunction;
+  originalCallFunction = null;
+  installed = false;
+}
+
+module.exports = {
+  isEnabled: () => installed,
+  CLOUD_ENV_ID,
+  install,
+  uninstall
+};
